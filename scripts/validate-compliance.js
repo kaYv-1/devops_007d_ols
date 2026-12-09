@@ -115,6 +115,17 @@ const coverageIsEnforced = minimumCoverage
   && /coveragePercent\s*<\s*MINIMUM_COVERAGE_PERCENT/.test(runTests);
 const replacesShaPlaceholder = /IMAGE_REF=.*GITHUB_SHA::7/.test(workflow)
   && /s\|ghcr\.io\/kayv-1\/devops_007d_ols:sha-placeholder\|\$IMAGE_REF\|g/.test(workflow);
+const publishesDockerHub = /docker\/login-action@/.test(workflow)
+  && /DOCKERHUB_IMAGE_REF/.test(workflow)
+  && /docker push "\$\{\{ env\.DOCKERHUB_IMAGE_REF \}\}"/.test(workflow);
+const hasAcceptanceGate = /npm run test:acceptance/.test(workflow)
+  && /BASE_URL: http:\/\/localhost:8080/.test(workflow)
+  && /BASE_URL: http:\/\/\$\{\{ env\.EXTERNAL_IP \}\}/.test(workflow);
+const hasSecretScanning = /gitleaks\/gitleaks-action@/.test(workflow)
+  && /scanners:\s*secret/.test(workflow);
+const hasSupplyChainControls = /anchore\/sbom-action@/.test(workflow)
+  && /sigstore\/cosign-installer@/.test(workflow)
+  && /cosign sign --yes/.test(workflow);
 
 const checks = [
   {
@@ -161,6 +172,26 @@ const checks = [
     name: 'El runner exige cobertura mínima de 80%',
     passed: Boolean(coverageIsEnforced),
     evidence: minimumCoverage ? `mínimo ${minimumCoverage[1]}% aplicado al resultado` : 'umbral ejecutable ausente',
+  },
+  {
+    name: 'La imagen validada se publica en Docker Hub',
+    passed: publishesDockerHub,
+    evidence: publishesDockerHub ? 'login Docker Hub y docker push por SHA configurados' : 'publicación Docker Hub ausente',
+  },
+  {
+    name: 'Los despliegues ejecutan pruebas de aceptación',
+    passed: hasAcceptanceGate,
+    evidence: hasAcceptanceGate ? 'aceptación Compose y AKS configurada' : 'gate de aceptación incompleto',
+  },
+  {
+    name: 'El pipeline detecta secretos expuestos',
+    passed: hasSecretScanning,
+    evidence: hasSecretScanning ? 'Gitleaks y Trivy secret configurados' : 'escaneo de secretos ausente',
+  },
+  {
+    name: 'La imagen genera SBOM y firma de identidad',
+    passed: hasSupplyChainControls,
+    evidence: hasSupplyChainControls ? 'Syft, Cosign y firma keyless configurados' : 'cadena de suministro incompleta',
   },
 ];
 

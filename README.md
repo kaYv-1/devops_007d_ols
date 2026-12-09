@@ -41,6 +41,7 @@ flowchart LR
 - `test`: se ejecuta en todos los pushes y en los pull requests dirigidos a `main`; corre los tests con el runner nativo de Node, exige al menos 80% de cobertura de líneas y publica los reportes HTML, `reports/coverage.txt` y `coverage/lcov.info` como artifacts.
 - `security`: depende de `test`; descarga el reporte LCOV, analiza dependencias y código con Snyk, ejecuta Trivy sobre el filesystem y espera el Quality Gate de SonarQube Cloud. Los controles fallidos bloquean los jobs siguientes.
 - `build-scan-push`: solo en push a `main`; construye la imagen con etiquetas OCI, la escanea con Trivy y la publica en GHCR bajo el SHA corto del commit.
+- La publicación validada también utiliza Docker Hub cuando están configurados `vars.DOCKERHUB_USERNAME` y `secrets.DOCKERHUB_TOKEN`.
 - `deploy`: solo después de publicar la imagen; selecciona el entorno GitHub `staging`, descarga esa misma imagen por SHA, la levanta con Compose y ejecuta un smoke test HTTP.
 - `deploy-aks`: descarga el artifact de cobertura, mide el tiempo del job, despliega en Azure Kubernetes Service, instala Prometheus/Grafana y Pushgateway, y publica métricas de CI/CD después del smoke test.
 - `alert`: abre un issue automático en GitHub si falla un job previo en un push.
@@ -90,6 +91,12 @@ La implementación EP3 se organiza alrededor de los indicadores `IE1`–`IE6`:
 ## Trazabilidad
 
 El SHA corto identifica la imagen publicada en GHCR. La imagen incluye los labels OCI `org.opencontainers.image.revision` y `org.opencontainers.image.source`. El job de despliegue descarga esa imagen por la misma etiqueta y registra el despliegue en el Environment `staging`. El reporte de pruebas queda asociado a la ejecución de Actions como artefacto.
+
+Los controles de seguridad y cadena de suministro están documentados en
+[docs/security.md](docs/security.md).
+
+La estrategia de ramas, convenciones de commits, Pull Requests, SemVer y rollback
+está documentada en [docs/branching.md](docs/branching.md).
 
 ### Despliegue Kubernetes en AKS
 
@@ -157,7 +164,7 @@ Las variables se pueden definir en `.env` a partir de [.env.example](.env.exampl
 
 | Variable | Descripción | Valor predeterminado |
 |---|---|---|
-| `PORT` | Puerto interno del servicio Node.js | `3000` |
+| `PORT` | Puerto interno al ejecutar Node.js directamente; Compose mantiene el puerto interno fijo en `3000` | `3000` |
 | `NODE_ENV` | Entorno de ejecución | `production` |
 | `IMAGE_NAME` | Nombre de la imagen Docker de la aplicación | `devops-007d-ols` |
 | `IMAGE_TAG` | Etiqueta de la imagen Docker | `latest` |
@@ -173,6 +180,7 @@ Los scripts disponibles en [package.json](package.json) son:
 | `npm start` | Inicia el servicio HTTP en el puerto configurado por `PORT`. |
 | `npm test` | Ejecuta las pruebas, valida el 80% mínimo de cobertura y genera el reporte HTML. |
 | `npm run test:report` | Ejecuta las pruebas y genera `reports/test-report.html` sin aplicar el umbral de cobertura. |
+| `npm run test:acceptance` | Ejecuta la suite de aceptación HTTP contra `BASE_URL` (valor predeterminado `http://localhost:3000`). |
 
 ## Preparación de GitHub y staging simulado
 

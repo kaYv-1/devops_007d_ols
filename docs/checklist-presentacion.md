@@ -2,6 +2,18 @@
 
 ## Verificaciones antes de exponer
 
+- [ ] Estrategia de ramas documentada en `docs/branching.md`.
+- [ ] Modelo de commits y plantilla de Pull Request disponibles.
+- [ ] Rama `hotfix/*` y flujo de corrección demostrados mediante PR.
+- [ ] Tag SemVer creado para la versión presentada.
+- [ ] Variables `DOCKERHUB_USERNAME` y `DOCKERHUB_REPOSITORY` configuradas.
+- [ ] Secret `DOCKERHUB_TOKEN` creado y funcionando.
+- [ ] Una ejecución verde publica la imagen tanto en GHCR como en Docker Hub.
+- [ ] Las pruebas de aceptación pasan en el despliegue Compose y en AKS.
+- [ ] Gitleaks y Trivy secret finalizan sin secretos encontrados.
+- [ ] `npm audit --package-lock-only --audit-level=high` finaliza sin vulnerabilidades HIGH/CRITICAL.
+- [ ] El artifact `micro-demo-sbom` contiene el SBOM SPDX.
+- [ ] Cosign publica una firma keyless asociada a la ejecución de GitHub Actions.
 - [ ] Clúster AKS encendido y accesible con `kubectl config current-context`.
 - [ ] Variable de repositorio `AKS_ENABLED=true` configurada antes del push que ejecuta `deploy-aks`.
 - [ ] Último workflow de `main` en estado verde; confirmar que `deploy-aks` corrió si AKS está habilitado.
