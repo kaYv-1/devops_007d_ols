@@ -93,6 +93,7 @@ const containerLines = findMicroDemoContainer(deploymentLines);
 const workflow = read('.github/workflows/ci-cd.yml');
 const steps = workflowSteps(workflow);
 const trivySteps = steps.filter((step) => /uses:\s*aquasecurity\/trivy-action@/.test(step));
+const trivyVulnerabilitySteps = trivySteps.filter((step) => !/scanners:\s*secret/.test(step));
 const snykStep = steps.find((step) => (
   /uses:\s*snyk\/actions\/node@/.test(step)
   && /--severity-threshold(?:=|\s+)high(?:\s|$)/.test(step)
@@ -158,10 +159,10 @@ const checks = [
   },
   {
     name: 'Trivy bloquea HIGH/CRITICAL en filesystem e imagen',
-    passed: trivySteps.length >= 2 && trivySteps.every((step) => (
+    passed: trivyVulnerabilitySteps.length >= 2 && trivyVulnerabilitySteps.every((step) => (
       /severity:\s*HIGH,CRITICAL/.test(step) && /exit-code:\s*["']1["']/.test(step)
     )),
-    evidence: `${trivySteps.length} pasos Trivy con HIGH/CRITICAL y exit-code 1`,
+    evidence: `${trivyVulnerabilitySteps.length} escaneos Trivy de vulnerabilidades con HIGH/CRITICAL y exit-code 1`,
   },
   {
     name: 'Snyk bloquea vulnerabilidades de severidad high',
