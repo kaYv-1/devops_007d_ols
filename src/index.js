@@ -72,18 +72,18 @@ async function handleRequest(req, res) {
   const responseHeaders = { 'Content-Type': 'application/json' };
 
   if (method !== 'GET') {
-    route = pathname === '/health' || pathname === '/' ? pathname : 'not_found';
+    route = pathname === '/health' || pathname === '/' || pathname === '/metrics'
+      ? pathname
+      : 'not_found';
     statusCode = 405;
     responseBody = { error: 'method not allowed' };
     responseHeaders.Allow = 'GET';
   } else if (pathname === '/metrics') {
+    route = 'metrics';
     const metrics = await metricsRegistry.metrics();
-    res.writeHead(200, {
-      'Content-Type': metricsRegistry.contentType,
-      'X-Request-ID': requestId,
-    });
-    res.end(metrics);
-    return;
+    statusCode = 200;
+    responseBody = metrics;
+    responseHeaders['Content-Type'] = metricsRegistry.contentType;
   } else if (pathname === '/health') {
     route = 'health';
     statusCode = 200;
@@ -106,7 +106,9 @@ async function handleRequest(req, res) {
     ...responseHeaders,
     'X-Request-ID': requestId,
   });
-  res.end(JSON.stringify(responseBody));
+  res.end(typeof responseBody === 'string'
+    ? responseBody
+    : JSON.stringify(responseBody));
   logEvent('http_request', {
     request_id: requestId,
     method,

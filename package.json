@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "node scripts/run-tests.js",
-    "test:report": "node scripts/generate-report.js"
+    "test:report": "node scripts/generate-report.js",
+    "test:acceptance": "node --test test/acceptance.test.js"
   },
   "license": "MIT",
   "dependencies": {

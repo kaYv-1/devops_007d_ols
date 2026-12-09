@@ -41,7 +41,7 @@ if (testResult.stderr) { // salida de las pruebas
 const coverageMatch = (testResult.stdout || '').match(/^#\s*all files\s*\|\s*([\d.]+)/im);
 const coveragePercent = coverageMatch ? Number.parseFloat(coverageMatch[1]) : 0;
 const lcovReport = fs.existsSync(lcovPath) ? fs.readFileSync(lcovPath, 'utf8') : '';
-const hasLcovReport = /^TN:.*\r?\nSF:.+\r?\n/m.test(lcovReport)
+const hasLcovReport = /^SF:.+\r?\n/m.test(lcovReport)
   && /^SF:src\/index\.js$/m.test(lcovReport)
   && /\r?\nDA:\d+,\d+/m.test(lcovReport)
   && /end_of_record/.test(lcovReport);

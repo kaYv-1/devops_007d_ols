@@ -108,6 +108,14 @@ test('las respuestas incluyen un identificador de solicitud y los errores se reg
   });
 });
 
+test('se conserva un X-Request-ID proporcionado por el cliente', async () => {
+  await withServer(async (port) => {
+    const response = await getResponse(port, '/health', 'GET', 'ep3-test-001');
+
+    assert.strictEqual(response.headers['x-request-id'], 'ep3-test-001');
+  });
+});
+
 test('parsePort rechaza puertos inválidos', () => {
   assert.throws(() => parsePort('invalid'), /PORT debe ser un entero/);
   assert.throws(() => parsePort(0), /PORT debe ser un entero/);
@@ -142,9 +150,10 @@ async function withServer(run) {
   }
 }
 
-function getResponse(port, pathname, method = 'GET') {
+function getResponse(port, pathname, method = 'GET', requestId) {
   return new Promise((resolve, reject) => {
-    const request = http.request(`http://localhost:${port}${pathname}`, { method }, (res) => {
+    const headers = requestId ? { 'X-Request-ID': requestId } : undefined;
+    const request = http.request(`http://localhost:${port}${pathname}`, { method, headers }, (res) => {
       let body = '';
       res.on('data', (chunk) => { body += chunk; });
       res.on('end', () => resolve({
