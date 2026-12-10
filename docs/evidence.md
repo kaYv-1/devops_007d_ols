@@ -11,19 +11,28 @@
 - Workflow final exitoso: [CI/CD #77](https://github.com/kaYv-1/devops_007d_ols/actions/runs/45340834505).
 - Commit final de observabilidad: `ee7e8d8047cf39b61a2696c520f867b870d4310e`.
 
-## Última ejecución de `main`
+## Ejecuciones recientes
 
-El run [CI/CD #109](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48616274486),
-del commit `75c1a3d` integrado con el PR #75, terminó con `failure`. Los jobs
-`test`, `security`, `build-scan-push` y el despliegue Compose con aceptación
-pasaron; `deploy-aks` falló al descargar el índice de Helm de Istio: la URL
-antigua respondió `403 Forbidden`. Por ello no se instalaron Istio, la aplicación
-en AKS ni Prometheus/Grafana en ese run. El paso de publicación de métricas
-también falló al ejecutarse sin un Pushgateway instalado. La rama de corrección
-actualiza el repositorio Helm y omite la publicación de métricas si Pushgateway
-no llegó a instalarse; ambos cambios aún requieren validación en GitHub.
+El run [CI/CD #112](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48621676526),
+del commit `308581b` en `main`, terminó con `failure`. Pasaron `test`, `security`,
+`build-scan-push` y el despliegue Compose con aceptación. El repositorio Helm
+actualizado respondió correctamente y `istio-base` se instaló, pero el Deployment
+`istiod` permaneció `Pending` hasta agotar el timeout (`Available: 0/1`). El
+diagnóstico mostró el pod sin nodo asignado; los logs disponibles no identifican
+la causa concreta del scheduling. Por este fallo no se completó el despliegue
+AKS ni se instalaron el gateway, Prometheus/Grafana o Pushgateway en esta
+ejecución. La publicación de métricas quedó omitida porque Pushgateway no llegó
+a instalarse. Se requiere diagnóstico de eventos/capacidad del clúster por una
+persona con acceso a AKS.
 
-## Evidencia reproducible
+El tag anotado `v1.0.0` apunta al mismo commit `308581b`. El run
+[CI/CD #113](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48633609885)
+terminó con `success`: validación SemVer, tests, seguridad, build y publicación
+de imágenes versionadas en GHCR y Docker Hub pasaron. También se generó el SBOM
+y se firmó la imagen con Cosign. Los jobs `deploy` y `deploy-aks` quedaron
+`skipped` por diseño para tags de release; esta ejecución no valida un despliegue.
+
+## Evidencia histórica de CI/CD #77
 
 El workflow final verificó:
 

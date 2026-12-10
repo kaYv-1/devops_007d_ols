@@ -5,15 +5,15 @@
 - [ ] Estrategia de ramas documentada en `docs/branching.md`.
 - [ ] Modelo de commits y plantilla de Pull Request disponibles.
 - [ ] Rama `hotfix/*` y flujo de corrección demostrados mediante PR.
-- [ ] Tag SemVer creado; CI valida la versión y publica la imagen con tags SHA y SemVer.
-- [ ] Variables `DOCKERHUB_USERNAME` y `DOCKERHUB_REPOSITORY` configuradas.
-- [ ] Secret `DOCKERHUB_TOKEN` creado y funcionando.
-- [ ] Una ejecución verde publica la imagen tanto en GHCR como en Docker Hub.
+- [x] Tag `v1.0.0` creado; CI valida SemVer y publica imágenes con tags SHA y SemVer en GHCR y Docker Hub.
+- [x] Variables `DOCKERHUB_USERNAME` y `DOCKERHUB_REPOSITORY` configuradas.
+- [x] Secret `DOCKERHUB_TOKEN` creado y funcionando.
+- [x] Una ejecución verde publica la imagen tanto en GHCR como en Docker Hub.
 - [ ] Las pruebas de aceptación pasan en el despliegue Compose y en AKS.
-- [ ] Gitleaks y Trivy secret finalizan sin secretos encontrados.
-- [ ] `npm audit --package-lock-only --audit-level=high` finaliza sin vulnerabilidades HIGH/CRITICAL.
-- [ ] El artifact `micro-demo-sbom` contiene el SBOM SPDX.
-- [ ] Cosign publica una firma keyless asociada a la ejecución de GitHub Actions.
+- [x] Gitleaks y Trivy secret finalizan sin secretos encontrados.
+- [x] `npm audit --package-lock-only --audit-level=high` finaliza sin vulnerabilidades HIGH/CRITICAL.
+- [x] El artifact `micro-demo-sbom` contiene el SBOM SPDX.
+- [x] Cosign publica una firma keyless asociada a la ejecución de GitHub Actions.
 - [ ] AKS muestra HPA, PDB y NetworkPolicy aplicados en `devops-staging`.
 - [ ] AKS muestra Istio `istiod` y el gateway `istio-ingressgateway` disponibles.
 - [ ] Pods de `micro-demo` incluyen `istio-proxy`; su Service es `ClusterIP`.
