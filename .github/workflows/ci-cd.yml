@@ -394,6 +394,11 @@ jobs:
           resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
           cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
 
+      - name: Preparar Helm 3
+        uses: azure/setup-helm@v5
+        with:
+          version: v3.22.2
+
       - name: Instalar Istio
         env:
           ISTIO_VERSION: 1.32.1
@@ -417,13 +422,18 @@ jobs:
 
       - name: Autenticar acceso de AKS a GHCR
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          GHCR_USERNAME: ${{ github.repository_owner }}
         run: |
+          if [ -z "$GHCR_TOKEN" ]; then
+            echo "Configura el secret GHCR_PULL_TOKEN con permiso read:packages." >&2
+            exit 1
+          fi
           kubectl create namespace devops-staging --dry-run=client -o yaml | kubectl apply -f -
-          kubectl create secret docker-registry ghcr-secret \
+          kubectl create secret docker-registry ghcr-pull \
             --namespace devops-staging \
             --docker-server=ghcr.io \
-            --docker-username="${{ github.actor }}" \
+            --docker-username="$GHCR_USERNAME" \
             --docker-password="$GHCR_TOKEN" \
             --dry-run=client -o yaml | kubectl apply -f -
 

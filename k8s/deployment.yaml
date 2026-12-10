@@ -29,7 +29,7 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       imagePullSecrets:
-        - name: ghcr-secret
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
