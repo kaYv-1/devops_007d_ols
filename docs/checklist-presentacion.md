@@ -8,6 +8,7 @@
 - [x] Tag `v1.0.0` creado; CI valida SemVer y publica imágenes con tags SHA y SemVer en GHCR y Docker Hub.
 - [x] Variables `DOCKERHUB_USERNAME` y `DOCKERHUB_REPOSITORY` configuradas.
 - [x] Secret `DOCKERHUB_TOKEN` creado y funcionando.
+- [ ] Secret `GHCR_PULL_TOKEN` configurado para que AKS pueda descargar imágenes.
 - [x] Una ejecución verde publica la imagen tanto en GHCR como en Docker Hub.
 - [ ] Las pruebas de aceptación pasan en el despliegue Compose y en AKS.
 - [x] Gitleaks y Trivy secret finalizan sin secretos encontrados.

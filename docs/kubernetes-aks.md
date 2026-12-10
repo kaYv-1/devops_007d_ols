@@ -73,7 +73,8 @@ El workflow necesita estas variables y secretos:
 
 - Variables: `AKS_RESOURCE_GROUP` y `AKS_CLUSTER_NAME`.
 - Variable optativa para activar el job: `AKS_ENABLED=true`.
-- Secretos: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`.
+- Secretos: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` y
+  `GHCR_PULL_TOKEN`.
 
 La identidad federada de Azure debe permitir a GitHub Actions autenticarse
 mediante OIDC y tener permisos `Azure Kubernetes Service Cluster User Role`
@@ -86,8 +87,11 @@ credencial federada debe usar:
 
 El `subject` debe coincidir exactamente con el que muestra el error de
 `azure/login`; no se debe sustituir por el formato genérico
-`repo:kaYv-1/devops_007d_ols:environment:staging`. El token `GITHUB_TOKEN` se
-usa para crear el secreto de lectura de GHCR durante el despliegue.
+`repo:kaYv-1/devops_007d_ols:environment:staging`. Configura `GHCR_PULL_TOKEN`
+como secreto del repositorio o del Environment `staging`; debe ser un token
+con permiso `read:packages` perteneciente a una cuenta con acceso al paquete.
+No uses `GITHUB_TOKEN` como credencial persistente del clúster, porque expira al
+finalizar el workflow.
 
 ## Flujo de despliegue
 
@@ -98,7 +102,10 @@ El job `deploy-aks` se ejecuta en pushes a `main` cuando
 1. Registra la hora de inicio y descarga el artifact de cobertura.
 2. Se autentica en Azure mediante OIDC y obtiene el contexto de AKS.
 3. Crea o actualiza el secreto de lectura de GHCR.
-4. Instala Istio 1.32.1: CRDs, `istiod` y el gateway público.
+4. Fija Helm 3.22.2 para usar parches client-side y evitar el conflicto SSA de
+   Helm 4 con el admission controller de AKS; instala Istio 1.32.1: CRDs,
+   `istiod` y el gateway público. Revisa esta fijación cuando el clúster o Helm
+   resuelvan la propiedad compartida de los selectores del webhook.
 5. Sustituye el marcador de imagen por la etiqueta SHA corta del commit.
 6. Aplica namespace con inyección, configuración, Deployment, Service interno,
    NetworkPolicy y recursos de enrutamiento Istio.
