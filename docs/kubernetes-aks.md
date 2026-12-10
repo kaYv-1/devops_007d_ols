@@ -6,6 +6,34 @@ ejecuta el contenedor como usuario no root, limita CPU y memoria, y usa
 `/health` para readiness y liveness. El `Service` publica HTTP mediante un
 Azure Load Balancer.
 
+## Escalabilidad, disponibilidad y red
+
+`k8s/autoscaling.yaml` define un HPA `autoscaling/v2` que escala de 3 a 10 pods
+al superar 70% de utilización promedio de CPU. El Deployment declara requests de
+CPU para permitir el cálculo de utilización. La reducción tiene una ventana de
+estabilización de cinco minutos para evitar oscilaciones; el crecimiento permite
+añadir pods con rapidez.
+
+El mismo archivo declara un PodDisruptionBudget con `minAvailable: 2`, de modo
+que las disrupciones voluntarias no desalojen todas las instancias disponibles.
+El Deployment usa `RollingUpdate` con `maxUnavailable: 0`, startup probe HTTP
+contra `/health` y 30 segundos de gracia para cerrar el servidor.
+
+`k8s/network-policy.yaml` permite el tráfico entrante al puerto TCP 3000 y
+deniega todo egress para los pods de la aplicación. La aplicación no requiere
+conexiones salientes en runtime. Esto mantiene accesible el Service público y
+permite el scraping de Prometheus, pero limita la exposición a su puerto HTTP.
+La política requiere que el plugin de red del clúster aplique Kubernetes
+NetworkPolicies; confirmar soporte en la configuración AKS antes del despliegue.
+
+Verificación operativa después del despliegue:
+
+```bash
+kubectl get hpa,pdb,networkpolicy -n devops-staging
+kubectl describe hpa micro-demo -n devops-staging
+kubectl get pods -n devops-staging -l app.kubernetes.io/name=micro-demo -o wide
+```
+
 ## Configuración requerida en GitHub
 
 El workflow necesita estas variables y secretos:

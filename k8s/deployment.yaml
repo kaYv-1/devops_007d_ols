@@ -9,6 +9,11 @@ metadata:
 spec:
   replicas: 3
   revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: micro-demo
@@ -22,6 +27,7 @@ spec:
         prometheus.io/path: /metrics
         prometheus.io/port: "3000"
     spec:
+      terminationGracePeriodSeconds: 30
       imagePullSecrets:
         - name: ghcr-secret
       securityContext:
@@ -66,6 +72,13 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 2
             failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 12
           livenessProbe:
             httpGet:
               path: /health
