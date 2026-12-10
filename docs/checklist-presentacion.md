@@ -5,7 +5,7 @@
 - [ ] Estrategia de ramas documentada en `docs/branching.md`.
 - [ ] Modelo de commits y plantilla de Pull Request disponibles.
 - [ ] Rama `hotfix/*` y flujo de corrección demostrados mediante PR.
-- [ ] Tag SemVer creado para la versión presentada.
+- [ ] Tag SemVer creado; CI valida la versión y publica la imagen con tags SHA y SemVer.
 - [ ] Variables `DOCKERHUB_USERNAME` y `DOCKERHUB_REPOSITORY` configuradas.
 - [ ] Secret `DOCKERHUB_TOKEN` creado y funcionando.
 - [ ] Una ejecución verde publica la imagen tanto en GHCR como en Docker Hub.
@@ -21,6 +21,7 @@
 - [ ] `Gateway`, `VirtualService` y `DestinationRule` aplicados; mTLS entre proxies.
 - [ ] El HPA recibe métricas CPU y mantiene el mínimo de tres réplicas.
 - [ ] Verificar el soporte NetworkPolicy del plugin de red de AKS.
+- [ ] Métricas y logs visibles en CloudWatch `sa-east-1`, con identidad federada y sin claves AWS estáticas (pendiente de cuenta/permisos AWS).
 - [ ] Clúster AKS encendido y accesible con `kubectl config current-context`.
 - [ ] Variable de repositorio `AKS_ENABLED=true` configurada antes del push que ejecuta `deploy-aks`.
 - [ ] Último workflow de `main` en estado verde; confirmar que `deploy-aks` corrió si AKS está habilitado.
@@ -36,7 +37,7 @@
 ## Pasos manuales fuera del alcance de la automatización
 
 1. **Activar protección de rama:** GitHub → Settings → Branches (o Rulesets) → exigir
-   Pull Request, exigir los status checks `test`, `security` y `build-scan-push`, y no
+   Pull Request y status checks obligatorios que se ejecuten en PR, como `test` y `security`, y no
    permitir bypass. Verificar los nombres reales de checks disponibles y tomar captura.
 2. **Encender AKS:** iniciar el clúster en Azure y definir la variable de repositorio
    `AKS_ENABLED=true`. Revisar previamente el costo y los recursos asociados.
@@ -44,3 +45,6 @@
    personales individuales. No delegar estas tareas a IA.
 4. **Cierre de costos:** apagar o eliminar el clúster y los recursos temporales al
    terminar la presentación, según el procedimiento autorizado del equipo.
+5. **AWS/CloudWatch:** crear primero una cuenta AWS en `sa-east-1`, revisar costos y
+   configurar un rol IAM federado para el OIDC issuer de AKS. La integración no está
+   desplegada ni validada mientras no exista esa cuenta y el acceso requerido.

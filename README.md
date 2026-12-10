@@ -40,8 +40,8 @@ flowchart LR
 
 - `test`: se ejecuta en todos los pushes y en los pull requests dirigidos a `main`; corre los tests con el runner nativo de Node, exige al menos 80% de cobertura de líneas y publica los reportes HTML, `reports/coverage.txt` y `coverage/lcov.info` como artifacts.
 - `security`: depende de `test`; descarga el reporte LCOV, analiza dependencias y código con Snyk, ejecuta Trivy sobre el filesystem y espera el Quality Gate de SonarQube Cloud. Los controles fallidos bloquean los jobs siguientes.
-- `build-scan-push`: solo en push a `main`; construye la imagen con etiquetas OCI, la escanea con Trivy y la publica en GHCR bajo el SHA corto del commit.
-- La publicación validada también utiliza Docker Hub cuando están configurados `vars.DOCKERHUB_USERNAME` y `secrets.DOCKERHUB_TOKEN`.
+- `build-scan-push`: en push a `main` y en tags de release `v*`; construye la imagen con etiquetas OCI, la escanea con Trivy y la publica en GHCR y Docker Hub. Los tags válidos también publican la versión SemVer junto al SHA corto del commit.
+- `vars.DOCKERHUB_USERNAME` y `secrets.DOCKERHUB_TOKEN` son requisitos del job de publicación; si faltan, el pipeline falla explícitamente.
 - `deploy`: solo después de publicar la imagen; selecciona el entorno GitHub `staging`, descarga esa misma imagen por SHA, la levanta con Compose y ejecuta un smoke test HTTP.
 - `deploy-aks`: descarga el artifact de cobertura, mide el tiempo del job, despliega en Azure Kubernetes Service, instala Prometheus/Grafana y Pushgateway, y publica métricas de CI/CD después del smoke test.
 - `alert`: abre un issue automático en GitHub si falla un job previo en un push.
