@@ -14,6 +14,9 @@
 - [ ] `npm audit --package-lock-only --audit-level=high` finaliza sin vulnerabilidades HIGH/CRITICAL.
 - [ ] El artifact `micro-demo-sbom` contiene el SBOM SPDX.
 - [ ] Cosign publica una firma keyless asociada a la ejecución de GitHub Actions.
+- [ ] AKS muestra HPA, PDB y NetworkPolicy aplicados en `devops-staging`.
+- [ ] El HPA recibe métricas CPU y mantiene el mínimo de tres réplicas.
+- [ ] Verificar el soporte NetworkPolicy del plugin de red de AKS.
 - [ ] Clúster AKS encendido y accesible con `kubectl config current-context`.
 - [ ] Variable de repositorio `AKS_ENABLED=true` configurada antes del push que ejecuta `deploy-aks`.
 - [ ] Último workflow de `main` en estado verde; confirmar que `deploy-aks` corrió si AKS está habilitado.

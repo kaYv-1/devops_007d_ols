@@ -394,6 +394,8 @@ jobs:
           kubectl apply -f k8s/configmap.yaml
           kubectl apply -f k8s/deployment.yaml
           kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/autoscaling.yaml
+          kubectl apply -f k8s/network-policy.yaml
 
       - name: Instalar Prometheus y Grafana
         run: |

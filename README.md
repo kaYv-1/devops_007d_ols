@@ -70,7 +70,7 @@ El contenedor `tests` es un proceso de ejecución única, no un servidor HTTP. L
 La implementación EP3 se organiza alrededor de los indicadores `IE1`–`IE6`:
 
 - **IE1 — Instrumentación:** `/metrics`, contadores, histograma y `X-Request-ID` en [`src/index.js`](src/index.js), con casos en [`test/basic.test.js`](test/basic.test.js).
-- **IE2 — Despliegue seguro en Kubernetes:** réplicas, probes, recursos, usuario no root y etiqueta de imagen por SHA en [`k8s/deployment.yaml`](k8s/deployment.yaml) y [`docs/kubernetes-aks.md`](docs/kubernetes-aks.md).
+- **IE2 — Despliegue seguro en Kubernetes:** réplicas, probes, recursos, usuario no root y etiqueta de imagen por SHA en [`k8s/deployment.yaml`](k8s/deployment.yaml), HPA/PDB en [`k8s/autoscaling.yaml`](k8s/autoscaling.yaml), política de red en [`k8s/network-policy.yaml`](k8s/network-policy.yaml) y guía en [`docs/kubernetes-aks.md`](docs/kubernetes-aks.md).
 - **IE3 — Dashboard y señales operacionales:** métricas de servicio/AKS y CI/CD en [`k8s/grafana-dashboard.yaml`](k8s/grafana-dashboard.yaml), descubrimiento en [`k8s/servicemonitor.yaml`](k8s/servicemonitor.yaml) y alertas en [`k8s/prometheus-rules.yaml`](k8s/prometheus-rules.yaml); instalación y Pushgateway en [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml).
 - **IE4 — Documentación de observabilidad:** arquitectura, decisiones, runbook y seguimiento por `request_id` en [`docs/observabilidad-ep3.md`](docs/observabilidad-ep3.md).
 - **IE5 — Auditoría de cumplimiento:** controles ejecutables de manifiesto, Trivy, Snyk y cobertura en [`scripts/validate-compliance.js`](scripts/validate-compliance.js), usados por el job `security` de [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml).

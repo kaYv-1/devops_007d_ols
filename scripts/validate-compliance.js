@@ -90,6 +90,8 @@ function workflowSteps(workflow) {
 const deployment = read('k8s/deployment.yaml');
 const deploymentLines = deployment.split(/\r?\n/);
 const containerLines = findMicroDemoContainer(deploymentLines);
+const autoscaling = read('k8s/autoscaling.yaml');
+const networkPolicy = read('k8s/network-policy.yaml');
 const workflow = read('.github/workflows/ci-cd.yml');
 const steps = workflowSteps(workflow);
 const trivySteps = steps.filter((step) => /uses:\s*aquasecurity\/trivy-action@/.test(step));
@@ -127,6 +129,21 @@ const hasSecretScanning = /gitleaks\/gitleaks-action@/.test(workflow)
 const hasSupplyChainControls = /anchore\/sbom-action@/.test(workflow)
   && /sigstore\/cosign-installer@/.test(workflow)
   && /cosign sign --yes/.test(workflow);
+const hasKubernetesAvailabilityControls = /type:\s*RollingUpdate/.test(deployment)
+  && /maxUnavailable:\s*0/.test(deployment)
+  && /startupProbe:\s*\r?\n\s+httpGet:\s*\r?\n\s+path:\s*\/health/.test(containerLines.join('\n'))
+  && /terminationGracePeriodSeconds:\s*30/.test(deployment);
+const hasAutoscaling = /kind:\s*HorizontalPodAutoscaler/.test(autoscaling)
+  && /apiVersion:\s*autoscaling\/v2/.test(autoscaling)
+  && /minReplicas:\s*3/.test(autoscaling)
+  && /maxReplicas:\s*10/.test(autoscaling)
+  && /averageUtilization:\s*70/.test(autoscaling);
+const hasDisruptionBudget = /kind:\s*PodDisruptionBudget/.test(autoscaling)
+  && /minAvailable:\s*2/.test(autoscaling);
+const hasNetworkPolicy = /kind:\s*NetworkPolicy/.test(networkPolicy)
+  && /policyTypes:[\s\S]*Ingress[\s\S]*Egress/.test(networkPolicy)
+  && /port:\s*3000/.test(networkPolicy)
+  && /egress:\s*\[\s*\]/.test(networkPolicy);
 
 const checks = [
   {
@@ -193,6 +210,26 @@ const checks = [
     name: 'La imagen genera SBOM y firma de identidad',
     passed: hasSupplyChainControls,
     evidence: hasSupplyChainControls ? 'Syft, Cosign y firma keyless configurados' : 'cadena de suministro incompleta',
+  },
+  {
+    name: 'Deployment usa rolling update y startup probe',
+    passed: hasKubernetesAvailabilityControls,
+    evidence: hasKubernetesAvailabilityControls ? 'maxUnavailable=0, /health y apagado con gracia' : 'política de rollout incompleta',
+  },
+  {
+    name: 'HPA escala de 3 a 10 pods según CPU',
+    passed: hasAutoscaling,
+    evidence: hasAutoscaling ? 'autoscaling/v2; CPU objetivo 70%' : 'HPA ausente o incompleto',
+  },
+  {
+    name: 'PDB conserva dos pods disponibles',
+    passed: hasDisruptionBudget,
+    evidence: hasDisruptionBudget ? 'minAvailable=2' : 'PDB ausente o incompleto',
+  },
+  {
+    name: 'NetworkPolicy limita puertos y bloquea egress',
+    passed: hasNetworkPolicy,
+    evidence: hasNetworkPolicy ? 'ingress TCP/3000; egress denegado' : 'política de red ausente o incompleta',
   },
 ];
 
