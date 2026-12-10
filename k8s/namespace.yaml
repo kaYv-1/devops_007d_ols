@@ -5,3 +5,4 @@ metadata:
   labels:
     app.kubernetes.io/part-of: devops-007d-ols
     environment: staging
+    istio-injection: enabled

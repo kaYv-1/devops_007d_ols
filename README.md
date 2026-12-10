@@ -100,12 +100,16 @@ está documentada en [docs/branching.md](docs/branching.md).
 
 ### Despliegue Kubernetes en AKS
 
-La fase 2 incorpora manifiestos Kubernetes en [`k8s/`](k8s/) para desplegar
+La fase Kubernetes incorpora manifiestos en [`k8s/`](k8s/) para desplegar
 tres réplicas en Azure Kubernetes Service, con probes HTTP, límites de
-recursos, ejecución no root y anotaciones de scraping para `/metrics`.
+recursos, ejecución no root, HPA, PDB y NetworkPolicy. Istio inyecta sidecars
+en `devops-staging`; el gateway es la única entrada pública de la aplicación y
+el Service de `micro-demo` permanece interno.
 El workflow ejecuta el job `deploy-aks` cuando la variable de repositorio
 `AKS_ENABLED` vale `true`. La configuración de Azure, OIDC, GHCR y el smoke
 test está documentada en [`docs/kubernetes-aks.md`](docs/kubernetes-aks.md).
+La instalación de Istio, el enrutamiento HTTP y la verificación de mTLS entre
+proxies también están descritos en esa guía.
 
 ### Observabilidad en AKS
 

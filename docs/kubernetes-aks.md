@@ -20,11 +20,43 @@ El Deployment usa `RollingUpdate` con `maxUnavailable: 0`, startup probe HTTP
 contra `/health` y 30 segundos de gracia para cerrar el servidor.
 
 `k8s/network-policy.yaml` permite el tráfico entrante al puerto TCP 3000 y
-deniega todo egress para los pods de la aplicación. La aplicación no requiere
-conexiones salientes en runtime. Esto mantiene accesible el Service público y
-permite el scraping de Prometheus, pero limita la exposición a su puerto HTTP.
-La política requiere que el plugin de red del clúster aplique Kubernetes
-NetworkPolicies; confirmar soporte en la configuración AKS antes del despliegue.
+permite conexiones desde el gateway de Istio y Prometheus. También permite
+sondas de salud de Istio en los puertos TCP 15020 y 15021, y limita egress a
+DNS y al plano de control de Istio por TCP/15012. La política requiere que el
+plugin de red del clúster aplique Kubernetes NetworkPolicies; confirmar soporte
+en la configuración AKS antes del despliegue.
+
+## Istio e ingreso externo
+
+El workflow instala Istio 1.32.1 mediante los charts oficiales de Helm, incluido
+el plano de control `istiod` y el gateway `istio-ingressgateway` en `istio-system`.
+El namespace `devops-staging` habilita inyección automática de sidecars. El
+Service `micro-demo` es `ClusterIP`; su tráfico HTTP público entra por el
+LoadBalancer del gateway, definido por `k8s/istio-gateway.yaml` con un
+`Gateway`, `VirtualService` y `DestinationRule` que exige `ISTIO_MUTUAL` entre
+proxies del mesh. El scraping de Prometheus continúa llegando al puerto 3000
+del Service.
+
+Verificación de Istio después del despliegue:
+
+```bash
+kubectl get pods,service -n istio-system -o wide
+kubectl get gateway,virtualservice,destinationrule -n devops-staging
+kubectl get service istio-ingressgateway -n istio-system
+kubectl get service micro-demo -n devops-staging
+kubectl get pods -n devops-staging -l app.kubernetes.io/name=micro-demo \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.containers[*].name}{"\n"}{end}'
+```
+
+Confirma que los pods de `micro-demo` incluyen `istio-proxy`, el Service de la
+aplicación es `ClusterIP` y el servicio `istio-ingressgateway` tiene una IP externa.
+El smoke test del workflow valida el acceso público a través del gateway.
+
+Si falla el ingreso después de integrar el cambio, revierte el commit mediante
+un Pull Request de reversión. Eso restaura el Service público anterior y la
+política de red previa; el workflow vuelve a desplegar la aplicación y prueba
+`/health`. No desinstales `istio-base` ni `istiod` antes de que los pods de la
+aplicación hayan terminado su rollout sin sidecars.
 
 Verificación operativa después del despliegue:
 
@@ -65,17 +97,19 @@ El job `deploy-aks` se ejecuta en pushes a `main` cuando
 1. Registra la hora de inicio y descarga el artifact de cobertura.
 2. Se autentica en Azure mediante OIDC y obtiene el contexto de AKS.
 3. Crea o actualiza el secreto de lectura de GHCR.
-4. Sustituye el marcador de imagen por la etiqueta SHA corta del commit.
-5. Aplica namespace, configuración, Deployment y Service.
-6. Instala Prometheus y Grafana con `kube-prometheus-stack`, y aplica
+4. Instala Istio 1.32.1: CRDs, `istiod` y el gateway público.
+5. Sustituye el marcador de imagen por la etiqueta SHA corta del commit.
+6. Aplica namespace con inyección, configuración, Deployment, Service interno,
+   NetworkPolicy y recursos de enrutamiento Istio.
+7. Instala Prometheus y Grafana con `kube-prometheus-stack`, y aplica
    ServiceMonitor, reglas de alerta y dashboard.
-7. Instala Pushgateway con el release `pushgateway` del chart versión `3.11.2`,
+8. Instala Pushgateway con el release `pushgateway` del chart versión `3.11.2`,
    `ServiceMonitor` habilitado y `honorLabels: true`.
-8. Comprueba el nombre real del Service (`pushgateway-prometheus-pushgateway`),
+9. Comprueba el nombre real del Service (`pushgateway-prometheus-pushgateway`),
    el label `release: kube-prometheus-stack` y el valor `honorLabels`.
-9. Espera el rollout de tres réplicas.
-10. Espera la IP externa y ejecuta el smoke test de `/health`.
-11. Después del smoke test, calcula la duración y publica cobertura, duración,
+10. Espera el rollout de tres réplicas con sidecars.
+11. Espera la IP externa de `istio-ingressgateway` y ejecuta el smoke test de `/health`.
+12. Después del smoke test, calcula la duración y publica cobertura, duración,
     timestamp y resultado 1/0 en `/metrics/job/ci_cd_micro_demo` por port-forward.
 
 ## Observabilidad
