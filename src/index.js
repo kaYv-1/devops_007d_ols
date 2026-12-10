@@ -70,8 +70,9 @@ async function handleRequest(req, res) {
   let statusCode = 404;
   let responseBody = { error: 'not found' };
   const responseHeaders = { 'Content-Type': 'application/json' };
+  const isHeadRequest = method === 'HEAD';
 
-  if (method !== 'GET') {
+  if (method !== 'GET' && !isHeadRequest) {
     route = pathname === '/health' || pathname === '/' || pathname === '/metrics'
       ? pathname
       : 'not_found';
@@ -106,9 +107,10 @@ async function handleRequest(req, res) {
     ...responseHeaders,
     'X-Request-ID': requestId,
   });
-  res.end(typeof responseBody === 'string'
+  const body = typeof responseBody === 'string'
     ? responseBody
-    : JSON.stringify(responseBody));
+    : JSON.stringify(responseBody);
+  res.end(isHeadRequest ? undefined : body);
   logEvent('http_request', {
     request_id: requestId,
     method,
