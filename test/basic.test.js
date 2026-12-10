@@ -44,6 +44,16 @@ test('GET /health ignora la query string', async () => {
   });
 });
 
+test('HEAD /health devuelve los headers de GET sin cuerpo', async () => {
+  await withServer(async (port) => {
+    const response = await getResponse(port, '/health', 'HEAD');
+
+    assert.strictEqual(response.statusCode, 200);
+    assert.match(response.headers['content-type'], /application\/json/);
+    assert.strictEqual(response.body, '');
+  });
+});
+
 test('GET /metrics expone métricas Prometheus', async () => {
   await withServer(async (port) => {
     const response = await getResponse(port, '/metrics');
