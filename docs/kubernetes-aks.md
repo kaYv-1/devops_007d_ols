@@ -28,7 +28,8 @@ en la configuración AKS antes del despliegue.
 
 ## Istio e ingreso externo
 
-El workflow instala Istio 1.32.1 mediante los charts oficiales de Helm, incluido
+El workflow instala Istio 1.32.1 mediante los charts oficiales de Helm desde
+`https://blob.istio.io/istio-release/charts`, incluido
 el plano de control `istiod` y el gateway `istio-ingressgateway` en `istio-system`.
 El namespace `devops-staging` habilita inyección automática de sidecars. El
 Service `micro-demo` es `ClusterIP`; su tráfico HTTP público entra por el
@@ -130,6 +131,20 @@ El gauge de cobertura cambia a rojo bajo 80%. Las reglas de Prometheus generan a
 
 La guía de consultas PromQL y el runbook están en
 [`observabilidad-ep3.md`](observabilidad-ep3.md).
+
+## Integración pendiente con CloudWatch
+
+La aplicación y el clúster actualmente envían métricas a Prometheus/Grafana; no
+envían telemetría a AWS. La cuenta AWS y los permisos necesarios aún no están
+disponibles, por lo que CloudWatch no está instalado ni verificado.
+
+Para completar esa integración después de crear la cuenta en `sa-east-1`, se
+debe configurar identidad federada entre el OIDC issuer de AKS y un rol IAM de
+mínimo privilegio, y desplegar un collector compatible con los endpoints OTLP
+de CloudWatch para métricas y logs. No guardar claves AWS de larga duración en
+GitHub ni en Kubernetes. Revisar costos de ingestión y retención antes de
+habilitar el envío; la guía vigente de AWS recomienda CloudWatch Agent para la
+mayoría de los casos ([guía oficial](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-OTLPGettingStarted.html)).
 
 Para consultar Grafana:
 

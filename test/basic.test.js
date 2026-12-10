@@ -4,6 +4,19 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createServer, parsePort, server, startServer, sum } = require('../src/index.js');
+const { isValidSemverTag } = require('../scripts/validate-semver-tag.js');
+
+test('la validación SemVer acepta tags de release válidos', () => {
+  assert.strictEqual(isValidSemverTag('v1.0.0'), true);
+  assert.strictEqual(isValidSemverTag('v1.2.3-rc.1+build.5'), true);
+});
+
+test('la validación SemVer rechaza tags mal formados', () => {
+  assert.strictEqual(isValidSemverTag('1.2.3'), false);
+  assert.strictEqual(isValidSemverTag('v01.2.3'), false);
+  assert.strictEqual(isValidSemverTag('v1.2.3-01'), false);
+  assert.strictEqual(isValidSemverTag('v1.2'), false);
+});
 
 test('sum suma dos numeros correctamente', () => {
   assert.strictEqual(sum(2, 3), 5);

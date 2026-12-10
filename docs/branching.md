@@ -107,6 +107,13 @@ git tag -a v1.0.0 -m "Release v1.0.0"
 git push origin v1.0.0
 ```
 
+El push de un tag `v*` ejecuta tests, seguridad y validación estricta de SemVer.
+Solo los tags válidos publican la imagen escaneada con ambos tags: SHA del commit
+y versión SemVer, en GHCR y Docker Hub. Como Docker no admite `+` en los tags,
+el separador de metadata se representa como `_` en el tag de imagen; la versión
+original exacta queda en la etiqueta OCI `org.opencontainers.image.version`.
+Los tags de release no despliegan a staging ni a AKS.
+
 Una imagen publicada debe conservar su relación con el commit mediante SHA:
 
 ```text

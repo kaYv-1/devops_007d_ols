@@ -11,6 +11,18 @@
 - Workflow final exitoso: [CI/CD #77](https://github.com/kaYv-1/devops_007d_ols/actions/runs/45340834505).
 - Commit final de observabilidad: `ee7e8d8047cf39b61a2696c520f867b870d4310e`.
 
+## Última ejecución de `main`
+
+El run [CI/CD #109](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48616274486),
+del commit `75c1a3d` integrado con el PR #75, terminó con `failure`. Los jobs
+`test`, `security`, `build-scan-push` y el despliegue Compose con aceptación
+pasaron; `deploy-aks` falló al descargar el índice de Helm de Istio: la URL
+antigua respondió `403 Forbidden`. Por ello no se instalaron Istio, la aplicación
+en AKS ni Prometheus/Grafana en ese run. El paso de publicación de métricas
+también falló al ejecutarse sin un Pushgateway instalado. La rama de corrección
+actualiza el repositorio Helm y omite la publicación de métricas si Pushgateway
+no llegó a instalarse; ambos cambios aún requieren validación en GitHub.
+
 ## Evidencia reproducible
 
 El workflow final verificó:
