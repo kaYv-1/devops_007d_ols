@@ -372,6 +372,27 @@ jobs:
           resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
           cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
 
+      - name: Instalar Istio
+        env:
+          ISTIO_VERSION: 1.32.1
+        run: |
+          helm repo add istio https://istio-release.storage.googleapis.com/charts
+          helm repo update istio
+          kubectl create namespace istio-system --dry-run=client -o yaml | kubectl apply -f -
+          helm upgrade --install istio-base istio/base \
+            --namespace istio-system \
+            --version "$ISTIO_VERSION" \
+            --wait --timeout=5m
+          helm upgrade --install istiod istio/istiod \
+            --namespace istio-system \
+            --version "$ISTIO_VERSION" \
+            --wait --timeout=10m
+          helm upgrade --install istio-ingressgateway istio/gateway \
+            --namespace istio-system \
+            --version "$ISTIO_VERSION" \
+            --set service.type=LoadBalancer \
+            --wait --timeout=10m
+
       - name: Autenticar acceso de AKS a GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -396,6 +417,7 @@ jobs:
           kubectl apply -f k8s/service.yaml
           kubectl apply -f k8s/autoscaling.yaml
           kubectl apply -f k8s/network-policy.yaml
+          kubectl apply -f k8s/istio-gateway.yaml
 
       - name: Instalar Prometheus y Grafana
         run: |
@@ -453,6 +475,25 @@ jobs:
         id: rollout
         run: kubectl rollout status deployment/micro-demo --namespace devops-staging --timeout=180s
 
+      - name: Verificar inyección y exposición de Istio
+        run: |
+          SERVICE_TYPE="$(kubectl get service micro-demo --namespace devops-staging --output jsonpath='{.spec.type}')"
+          if [ "$SERVICE_TYPE" != "ClusterIP" ]; then
+            echo "El Service micro-demo debe ser interno (ClusterIP); tipo encontrado: ${SERVICE_TYPE:-vacío}" >&2
+            exit 1
+          fi
+          POD_CONTAINERS="$(kubectl get pods \
+            --namespace devops-staging \
+            --selector app.kubernetes.io/name=micro-demo \
+            --field-selector=status.phase=Running \
+            --output jsonpath='{range .items[*]}{.spec.containers[*].name}{"\n"}{end}')"
+          MISSING_PROXY="$(printf '%s\n' "$POD_CONTAINERS" | grep -v 'istio-proxy' || true)"
+          if [ -z "$POD_CONTAINERS" ] || [ -n "$MISSING_PROXY" ]; then
+            echo "Todos los pods en ejecución deben incluir el sidecar istio-proxy." >&2
+            printf '%s\n' "$POD_CONTAINERS" >&2
+            exit 1
+          fi
+
       - name: Diagnosticar rollout de AKS
         if: failure()
         run: |
@@ -467,13 +508,16 @@ jobs:
           kubectl logs -n devops-staging -l app.kubernetes.io/name=micro-demo --all-containers --tail=100 || true
           echo "=== Service ==="
           kubectl describe service micro-demo -n devops-staging || true
+          echo "=== Istio ingress gateway ==="
+          kubectl get pods,service -n istio-system -o wide || true
+          kubectl describe gateway,virtualservice,destinationrule -n devops-staging || true
 
-      - name: Esperar endpoint externo
+      - name: Esperar endpoint externo de Istio
         run: |
           for attempt in {1..30}; do
-            EXTERNAL_IP="$(kubectl get service micro-demo -n devops-staging -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+            EXTERNAL_IP="$(kubectl get service istio-ingressgateway -n istio-system -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
             if [ -z "$EXTERNAL_IP" ]; then
-              EXTERNAL_IP="$(kubectl get service micro-demo -n devops-staging -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+              EXTERNAL_IP="$(kubectl get service istio-ingressgateway -n istio-system -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
             fi
             if [ -n "$EXTERNAL_IP" ]; then
               echo "EXTERNAL_IP=$EXTERNAL_IP" >> "$GITHUB_ENV"
@@ -481,8 +525,8 @@ jobs:
             fi
             sleep 10
           done
-          echo "El servicio de AKS no obtuvo una dirección externa." >&2
-          kubectl describe service micro-demo -n devops-staging
+          echo "El gateway de Istio no obtuvo una dirección externa." >&2
+          kubectl describe service istio-ingressgateway -n istio-system
           exit 1
 
       - name: Smoke test de AKS

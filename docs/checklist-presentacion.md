@@ -15,6 +15,10 @@
 - [ ] El artifact `micro-demo-sbom` contiene el SBOM SPDX.
 - [ ] Cosign publica una firma keyless asociada a la ejecución de GitHub Actions.
 - [ ] AKS muestra HPA, PDB y NetworkPolicy aplicados en `devops-staging`.
+- [ ] AKS muestra Istio `istiod` y el gateway `istio-ingressgateway` disponibles.
+- [ ] Pods de `micro-demo` incluyen `istio-proxy`; su Service es `ClusterIP`.
+- [ ] El gateway de Istio es la única entrada pública de la aplicación y pasa `/health`.
+- [ ] `Gateway`, `VirtualService` y `DestinationRule` aplicados; mTLS entre proxies.
 - [ ] El HPA recibe métricas CPU y mantiene el mínimo de tres réplicas.
 - [ ] Verificar el soporte NetworkPolicy del plugin de red de AKS.
 - [ ] Clúster AKS encendido y accesible con `kubectl config current-context`.

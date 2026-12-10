@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/name: micro-demo
     app.kubernetes.io/part-of: devops-007d-ols
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app.kubernetes.io/name: micro-demo
   ports:

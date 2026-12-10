@@ -92,6 +92,9 @@ const deploymentLines = deployment.split(/\r?\n/);
 const containerLines = findMicroDemoContainer(deploymentLines);
 const autoscaling = read('k8s/autoscaling.yaml');
 const networkPolicy = read('k8s/network-policy.yaml');
+const istioGateway = read('k8s/istio-gateway.yaml');
+const namespace = read('k8s/namespace.yaml');
+const service = read('k8s/service.yaml');
 const workflow = read('.github/workflows/ci-cd.yml');
 const steps = workflowSteps(workflow);
 const trivySteps = steps.filter((step) => /uses:\s*aquasecurity\/trivy-action@/.test(step));
@@ -142,8 +145,25 @@ const hasDisruptionBudget = /kind:\s*PodDisruptionBudget/.test(autoscaling)
   && /minAvailable:\s*2/.test(autoscaling);
 const hasNetworkPolicy = /kind:\s*NetworkPolicy/.test(networkPolicy)
   && /policyTypes:[\s\S]*Ingress[\s\S]*Egress/.test(networkPolicy)
+  && /kubernetes\.io\/metadata\.name:\s*istio-system/.test(networkPolicy)
+  && /kubernetes\.io\/metadata\.name:\s*monitoring/.test(networkPolicy)
   && /port:\s*3000/.test(networkPolicy)
-  && /egress:\s*\[\s*\]/.test(networkPolicy);
+  && /port:\s*53/.test(networkPolicy)
+  && /port:\s*15012/.test(networkPolicy)
+  && /port:\s*15020/.test(networkPolicy)
+  && /port:\s*15021/.test(networkPolicy);
+const hasIstioIngress = /istio-injection:\s*enabled/.test(namespace)
+  && /type:\s*ClusterIP/.test(service)
+  && /kind:\s*Gateway/.test(istioGateway)
+  && /kind:\s*VirtualService/.test(istioGateway)
+  && /kind:\s*DestinationRule/.test(istioGateway)
+  && /istio:\s*ingressgateway/.test(istioGateway)
+  && /host:\s*micro-demo\.devops-staging\.svc\.cluster\.local/.test(istioGateway)
+  && /mode:\s*ISTIO_MUTUAL/.test(istioGateway)
+  && /ISTIO_VERSION:\s*1\.32\.1/.test(workflow)
+  && /helm upgrade --install istio-ingressgateway istio\/gateway/.test(workflow)
+  && /kubectl apply -f k8s\/istio-gateway\.yaml/.test(workflow)
+  && /kubectl get service istio-ingressgateway -n istio-system/.test(workflow);
 
 const checks = [
   {
@@ -227,9 +247,18 @@ const checks = [
     evidence: hasDisruptionBudget ? 'minAvailable=2' : 'PDB ausente o incompleto',
   },
   {
-    name: 'NetworkPolicy limita puertos y bloquea egress',
+    name: 'NetworkPolicy limita tráfico y permite DNS/control de Istio',
     passed: hasNetworkPolicy,
-    evidence: hasNetworkPolicy ? 'ingress TCP/3000; egress denegado' : 'política de red ausente o incompleta',
+    evidence: hasNetworkPolicy
+      ? 'ingress de aplicación y health; egress DNS/53 y control-plane/15012'
+      : 'política de red ausente o incompleta para Istio',
+  },
+  {
+    name: 'Istio inyecta sidecars y enruta tráfico por el gateway público',
+    passed: hasIstioIngress,
+    evidence: hasIstioIngress
+      ? 'Gateway/VirtualService, mTLS ISTIO_MUTUAL, Service ClusterIP y chart fijado'
+      : 'inyección, gateway, mTLS o despliegue de Istio incompletos',
   },
 ];
 
