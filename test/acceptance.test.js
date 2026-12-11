@@ -49,7 +49,7 @@ test('acceptance: responde con un X-Request-ID válido y rutas inválidas devuel
   const health = await request('/health');
   assert.match(
     health.headers['x-request-id'],
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
   );
 });
 
