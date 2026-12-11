@@ -11,6 +11,26 @@
 - Workflow final exitoso: [CI/CD #77](https://github.com/kaYv-1/devops_007d_ols/actions/runs/45340834505).
 - Commit final de observabilidad: `ee7e8d8047cf39b61a2696c520f867b870d4310e`.
 
+## Resultado actual de CI/CD y AKS
+
+El run [CI/CD #132](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48822424124),
+del commit `2b493af` en `main`, terminó con `success` después de integrar
+[#95](https://github.com/kaYv-1/devops_007d_ols/pull/95). Pasaron `test`,
+`security`, `build-scan-push`, `deploy` y `deploy-aks`.
+
+En AKS se instalaron Istio, Prometheus/Grafana y Pushgateway; se aplicaron los
+manifiestos de la aplicación, HPA, PDB, NetworkPolicy y routing de Istio. El
+workflow confirmó el rollout, `micro-demo` como `ClusterIP`, la presencia de
+`istio-proxy`, el endpoint externo del gateway, `/health` y todas las pruebas de
+aceptación. La publicación de métricas de CI/CD en Pushgateway también finalizó
+correctamente.
+
+Esta ejecución no verifica el estado actual de las métricas dentro de cada
+panel de Grafana, el escalado efectivo del HPA bajo carga, la aplicación de
+NetworkPolicy por el dataplane, un handshake mTLS mediante `istioctl`, la
+protección de ramas de GitHub ni la integración con CloudWatch. Esos puntos
+siguen requiriendo comprobación/evidencia manual o permisos externos.
+
 ## Ejecuciones recientes
 
 El run [CI/CD #112](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48621676526),
@@ -31,6 +51,10 @@ terminó con `success`: validación SemVer, tests, seguridad, build y publicaci�
 de imágenes versionadas en GHCR y Docker Hub pasaron. También se generó el SBOM
 y se firmó la imagen con Cosign. Los jobs `deploy` y `deploy-aks` quedaron
 `skipped` por diseño para tags de release; esta ejecución no valida un despliegue.
+
+Los fallos de despliegue documentados en el run #112 son históricos y quedaron
+superados por los cambios integrados en los PR #88, #91, #93 y #95, y por el
+resultado completo del run #132.
 
 ## Evidencia histórica de CI/CD #77
 
