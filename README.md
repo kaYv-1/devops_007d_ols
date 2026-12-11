@@ -52,7 +52,7 @@ Los jobs `build-scan-push` y `deploy` solo corren en push a `main`; los jobs `te
 
 | Paso | Implementación |
 |---|---|
-| 01. Dockerfile | [Dockerfile](Dockerfile): build multistage, `node:24-alpine3.24`, `USER node`, `EXPOSE` y `HEALTHCHECK`. [.dockerignore](.dockerignore) excluye archivos innecesarios del contexto de construcción. |
+| 01. Dockerfile | [Dockerfile](Dockerfile): build multistage, `node:26-alpine3.24`, `USER 1000:1000`, `EXPOSE` y `HEALTHCHECK`. [.dockerignore](.dockerignore) excluye archivos innecesarios del contexto de construcción. |
 | 02. Compose | [compose.yaml](compose.yaml) ejecuta `app`, `nginx` y el servicio de prueba por perfil. |
 | 03. Variables | `.env` local basado en [.env.example](.env.example); `.env` está excluido en [.gitignore](.gitignore). |
 | 04. Healthchecks | Healthchecks HTTP para `app` y `nginx` en [compose.yaml](compose.yaml). |
@@ -190,11 +190,11 @@ Los scripts disponibles en [package.json](package.json) son:
 
 Antes de ejecutar el pipeline en GitHub:
 
-1. Configurar el secret de repositorio `SNYK_TOKEN` con un token de Snyk válido. El job `security` falla explícitamente si falta; no omite los escaneos.
+1. Configurar los secrets de repositorio `SNYK_TOKEN` (Snyk), `SONAR_TOKEN` (SonarQube Cloud) y `DOCKERHUB_TOKEN` junto con la variable `DOCKERHUB_USERNAME` (Docker Hub). Los jobs `security` y `build-scan-push` fallan explícitamente si faltan; no omiten los controles.
 2. Crear el GitHub Environment `staging`. El job `deploy` lo usa para identificar el destino de entrega.
 3. Dar acceso de lectura y escritura a GitHub Actions para publicar paquetes en GHCR. El workflow usa `GITHUB_TOKEN`; no requiere un token personal para publicar.
 4. Habilitar Dependabot alerts y security updates en la configuración del repositorio. Las actualizaciones semanales están declaradas en [.github/dependabot.yml](.github/dependabot.yml).
-5. Proteger `main` y exigir los checks `test`, `security` y `build-scan-push` antes de aceptar cambios.
+5. Proteger `main` y exigir Pull Request con los checks `test` y `security` (que se ejecutan en cada PR hacia `main`) antes de aceptar cambios. `build-scan-push`, `deploy` y `deploy-aks` se ejecutan tras el merge en `push` a `main`.
 6. Integrar los cambios en `main`. Solo un `push` a esa rama publica la imagen y ejecuta el despliegue simulado.
 
 El job `deploy` levanta Docker Compose y verifica `/health` en el runner de GitHub Actions. Es un entorno cloud simulado y temporal: no es un servicio de staging persistente después de que termina el job. El SHA corto del commit identifica la imagen en GHCR y se reutiliza en el despliegue; los labels OCI guardan el SHA completo y el origen del repositorio.
