@@ -519,7 +519,7 @@ jobs:
             --namespace devops-staging \
             --selector app.kubernetes.io/name=micro-demo \
             --field-selector=status.phase=Running \
-            --output jsonpath='{range .items[*]}{.spec.containers[*].name}{"\n"}{end}')"
+            --output jsonpath='{range .items[*]}{.spec.containers[*].name}{" "}{.spec.initContainers[*].name}{"\n"}{end}')"
           MISSING_PROXY="$(printf '%s\n' "$POD_CONTAINERS" | grep -v 'istio-proxy' || true)"
           if [ -z "$POD_CONTAINERS" ] || [ -n "$MISSING_PROXY" ]; then
             echo "Todos los pods en ejecución deben incluir el sidecar istio-proxy." >&2
