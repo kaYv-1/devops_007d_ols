@@ -46,11 +46,12 @@ kubectl get gateway,virtualservice,destinationrule -n devops-staging
 kubectl get service istio-ingressgateway -n istio-system
 kubectl get service micro-demo -n devops-staging
 kubectl get pods -n devops-staging -l app.kubernetes.io/name=micro-demo \
-  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.containers[*].name}{"\n"}{end}'
+  -o jsonpath='{range .items[*]}{.metadata.name}{" containers="}{.spec.containers[*].name}{" initContainers="}{.spec.initContainers[*].name}{"\n"}{end}'
 ```
 
 Confirma que los pods de `micro-demo` incluyen `istio-proxy`, el Service de la
 aplicación es `ClusterIP` y el servicio `istio-ingressgateway` tiene una IP externa.
+En Kubernetes recientes, el sidecar nativo puede aparecer en `initContainers`.
 El smoke test del workflow valida el acceso público a través del gateway.
 
 Si falla el ingreso después de integrar el cambio, revierte el commit mediante
