@@ -41,15 +41,16 @@ test('acceptance: GET /metrics expone métricas Prometheus', async () => {
   assert.match(response.text, /micro_demo_http_request_duration_seconds/);
 });
 
-test('acceptance: X-Request-ID se conserva y rutas inválidas devuelven 404', async () => {
+test('acceptance: responde con un X-Request-ID válido y rutas inválidas devuelven 404', async () => {
   const missing = await request('/missing-path');
   assert.strictEqual(missing.statusCode, 404);
   assert.deepStrictEqual(JSON.parse(missing.text), { error: 'not found' });
 
-  const health = await request('/health', {
-    headers: { 'X-Request-ID': 'acceptance-ep3-001' },
-  });
-  assert.strictEqual(health.headers['x-request-id'], 'acceptance-ep3-001');
+  const health = await request('/health');
+  assert.match(
+    health.headers['x-request-id'],
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+  );
 });
 
 test('acceptance: métodos no permitidos devuelven 405', async () => {
