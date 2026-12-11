@@ -3,8 +3,7 @@
 La aplicación se despliega en el namespace `devops-staging` mediante los
 manifiestos de [k8s/](../k8s/). El `Deployment` mantiene tres réplicas,
 ejecuta el contenedor como usuario no root, limita CPU y memoria, y usa
-`/health` para readiness y liveness. El `Service` publica HTTP mediante un
-Azure Load Balancer.
+`/health` para readiness y liveness. El `Service` `micro-demo` es interno (`ClusterIP`) y el tráfico HTTP público entra a través del LoadBalancer de `istio-ingressgateway`.
 
 ## Escalabilidad, disponibilidad y red
 
