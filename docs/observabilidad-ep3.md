@@ -150,8 +150,10 @@ estas métricas de CI/CD; `/metrics` del microservicio contiene las señales de 
 
 ## Logs y correlación por request ID
 
-Cada respuesta HTTP incluye `X-Request-ID`. Si la solicitud envía un `X-Request-ID`
-no vacío, el servicio lo conserva; de lo contrario genera un UUID. Los logs JSON
+Cada respuesta HTTP incluye `X-Request-ID`. El servicio conserva un identificador
+entrante no vacío o genera un UUID si no se envía. Al pasar por el ingress de Istio,
+Envoy puede reemplazar el identificador entrante por un UUID; para correlacionar,
+usa el valor de `X-Request-ID` recibido en la respuesta. Los logs JSON
 `http_request` y `http_request_error` incluyen el campo `request_id`, método, ruta,
 código y duración cuando aplica.
 
