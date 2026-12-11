@@ -207,20 +207,28 @@ evidencias EP3 está en [`docs/evidence.md`](docs/evidence.md).
 
 ## Uso de herramientas de apoyo
 
-Se utilizó GitHub Copilot como apoyo en tareas técnicas concretas: edición del pipeline
-CI/CD, configuración del dashboard de Grafana, documentación de observabilidad y creación/
-revisión de scripts de cobertura y cumplimiento. Los integrantes deben revisar y validar
-el resultado. Cita de la herramienta según la guía institucional:
+Se utilizó GitHub Copilot como herramienta de apoyo para confirmar errores, colaborar
+en la documentación y asistir en tareas repetitivas. No se utilizó como desarrollador
+principal del proyecto. Los integrantes revisaron y validaron los resultados.
+Cita de la herramienta según la guía institucional:
 [CITA DE IA: completar según https://bibliotecas.duoc.cl/ia].
 
 ## Reflexiones individuales
 
 ### Reflexión EP3 de Angel
 
-(redactar sin IA)
+En este proyecto me encargué de la capa de calidad y de las señales operacionales: la cobertura de pruebas, su integración con SonarQube Cloud, el dashboard de Grafana, el script de validación de cumplimiento y la demostración de falla crítica con una dependencia vulnerable. Antes entendía la cobertura como un porcentaje que simplemente había que superar. Al publicarla como artefacto, importarla en Sonar y enviarla después a Pushgateway para verla en Grafana, comprendí que es una señal que atraviesa varias herramientas y que cada eslabón puede romperse sin que el anterior lo note.
+
+Lo que más me costó fue lograr que Sonar importara la cobertura. El análisis automático de la plataforma chocaba con el análisis que enviaba el pipeline, las rutas `SF:` del reporte LCOV no coincidían con las del runner y los Quality Gates no se consultan en ramas secundarias. Lo resolví desactivando el análisis automático, normalizando las rutas en `run-tests.js` y limitando el escaneo a `main` y a los pull requests (commits `153769a`, `4f4a268` y `944771a`). El run #86 muestra el resultado: el LCOV se importó y el Quality Gate quedó en `PASSED`. Con la demo de `lodash@4.17.15` vi además el efecto contrario: el job `security` falló por cinco hallazgos HIGH de Snyk, bloqueó los jobs siguientes y generó un issue automático.
+
+Si repitiera el proyecto, configuraría Sonar desde el principio con el análisis automático desactivado y exigiría la cobertura mínima desde el primer pull request. También reconozco que mis controles revisan el contenido de los manifiestos, pero todavía no los he probado contra un entorno real, y que faltan las capturas y la protección de `main`, que siguen como pasos manuales. Esa es la parte que Israel sí pudo llevar a un clúster, y es la que me gustaría validar junto a él.
 
 ### Reflexión EP3 de Israel
 
-(redactar sin IA)
+Mi contribución se centró en la plataforma donde corre el servicio: el despliegue en AKS, la observabilidad con Prometheus y Grafana, los manifiestos de alta disponibilidad (HPA, PDB y NetworkPolicy), el ingreso mediante Istio, los controles de cadena de suministro (SBOM, firma con Cosign y escaneo de secretos) y el versionado con tags SemVer. De todo eso, lo que mejor aprendí fue Kubernetes y su relación con la seguridad. Un caso claro fue el usuario del contenedor: con `runAsNonRoot` el kubelet no puede verificar un nombre como `node`, así que AKS rechazaba el pod hasta que lo cambié a `1000:1000` (PR #55). También decidí que el servicio fuera `ClusterIP` y que el gateway de Istio fuera la única entrada pública, para reducir la superficie expuesta.
+
+La mayor dificultad apareció con Istio. En el run #112, `istiod` quedó en `Pending` y el despliegue se cortó. Lo fui resolviendo paso a paso: primero los conflictos de webhooks (PR #88), luego el reconocimiento de los sidecars nativos (#91) y finalmente los identificadores de petición de Envoy en las pruebas de aceptación (#93 y #95). En el run #135 el primer intento falló al firmar con Cosign porque no obtuvo credenciales OIDC de Fulcio, y el reintento pasó sin cambiar nada. Eso me enseñó a distinguir una falla transitoria de una de configuración antes de tocar el código.
+
+Me llevo de este proyecto la costumbre de dejar documentado qué se verificó y qué no: `docs/evidence.md` reconoce que el run #135 no comprueba el escalado del HPA bajo carga, el mTLS con `istioctl`, las métricas reales de cada panel ni la protección de ramas. En otro proyecto probaría esos puntos con evidencia y no solo con configuración. Además, apoyarme en los controles de cumplimiento y de cobertura que construyó Angel me mostró que la plataforma es más confiable cuando las señales de calidad que la alimentan también lo son.
 
 
