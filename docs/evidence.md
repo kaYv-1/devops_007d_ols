@@ -13,10 +13,11 @@
 
 ## Resultado actual de CI/CD y AKS
 
-El run [CI/CD #132](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48822424124),
-del commit `2b493af` en `main`, terminó con `success` después de integrar
-[#95](https://github.com/kaYv-1/devops_007d_ols/pull/95). Pasaron `test`,
-`security`, `build-scan-push`, `deploy` y `deploy-aks`.
+El run [CI/CD #135](https://github.com/kaYv-1/devops_007d_ols/actions/runs/48861289462),
+del commit `6cde35f` en `main`, terminó con `success` en el intento 2. El primer
+intento falló al obtener credenciales OIDC de Fulcio durante la firma keyless;
+se reintentó sin cambiar la configuración. En el intento exitoso pasaron
+`test`, `security`, `build-scan-push` (incluida la firma), `deploy` y `deploy-aks`.
 
 En AKS se instalaron Istio, Prometheus/Grafana y Pushgateway; se aplicaron los
 manifiestos de la aplicación, HPA, PDB, NetworkPolicy y routing de Istio. El
@@ -25,11 +26,13 @@ workflow confirmó el rollout, `micro-demo` como `ClusterIP`, la presencia de
 aceptación. La publicación de métricas de CI/CD en Pushgateway también finalizó
 correctamente.
 
-Esta ejecución no verifica el estado actual de las métricas dentro de cada
-panel de Grafana, el escalado efectivo del HPA bajo carga, la aplicación de
-NetworkPolicy por el dataplane, un handshake mTLS mediante `istioctl`, la
-protección de ramas de GitHub ni la integración con CloudWatch. Esos puntos
-siguen requiriendo comprobación/evidencia manual o permisos externos.
+El run #135 no verifica las métricas reales de cada panel de Grafana, el
+escalado efectivo del HPA bajo carga, la aplicación de NetworkPolicy por el
+dataplane, un handshake mTLS mediante `istioctl`, la protección de ramas de
+GitHub ni la integración con CloudWatch. Esos puntos siguen requiriendo
+comprobación/evidencia manual o permisos externos. El issue automático
+[#97](https://github.com/kaYv-1/devops_007d_ols/issues/97), generado por el
+primer intento fallido, se cerró tras confirmar el éxito del reintento.
 
 ## Ejecuciones recientes
 
@@ -53,8 +56,8 @@ y se firmó la imagen con Cosign. Los jobs `deploy` y `deploy-aks` quedaron
 `skipped` por diseño para tags de release; esta ejecución no valida un despliegue.
 
 Los fallos de despliegue documentados en el run #112 son históricos y quedaron
-superados por los cambios integrados en los PR #88, #91, #93 y #95, y por el
-resultado completo del run #132.
+superados por los cambios integrados en los PR #88, #91, #93 y #95, y por los
+resultados completos de los runs #132 y #135.
 
 ## Evidencia histórica de CI/CD #77
 
