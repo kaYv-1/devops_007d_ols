@@ -1,0 +1,43 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: micro-demo
+  namespace: devops-staging
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: micro-demo
+  namespace: devops-staging
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - micro-demo
+  http:
+    - route:
+        - destination:
+            host: micro-demo.devops-staging.svc.cluster.local
+            port:
+              number: 80
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: micro-demo
+  namespace: devops-staging
+spec:
+  host: micro-demo.devops-staging.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
